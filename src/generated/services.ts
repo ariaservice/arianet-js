@@ -9,6 +9,29 @@ export interface CoreListTransactionsQuery {
   limit?: number;
 }
 
+/** Query parameters of `CoreService.listBillingTransactions`. */
+export interface CoreListBillingTransactionsQuery {
+  from?: string;
+  to?: string;
+  type?: string;
+  currency?: string;
+  page?: number;
+  per_page?: number;
+}
+
+/** Query parameters of `CoreService.getBillingUsage`. */
+export interface CoreGetBillingUsageQuery {
+  /** Start: a date (a whole Tehran calendar day) or an ISO 8601 instant. */
+  from?: string;
+  /** End, inclusive: a date or an ISO 8601 instant. Default: now. */
+  to?: string;
+  group_by?: string;
+  /** Only this service's charges. */
+  service_id?: number;
+  /** Currency code. */
+  currency?: string;
+}
+
 /** Query parameters of `CoreService.listFirewalls`. */
 export interface CoreListFirewallsQuery {
   page?: number;
@@ -108,6 +131,33 @@ export class CoreService extends Service {
    */
   listTransactions(query?: CoreListTransactionsQuery, options?: RequestOptions): Promise<any> {
     return this.send("GET", "/api/v1/balance/transactions", query as Record<string, unknown> | undefined, undefined, options, false);
+  }
+
+  /**
+   * An invoice's lines, each tied to its service
+   *
+   * `GET /billing/invoices/{number}`
+   */
+  getBillingInvoice(number: string, options?: RequestOptions): Promise<any> {
+    return this.send("GET", "/api/v1/billing/invoices/" + pathSegment(number), undefined, undefined, options, false);
+  }
+
+  /**
+   * Wallet transactions of a period, with what each was for
+   *
+   * `GET /billing/transactions`
+   */
+  listBillingTransactions(query?: CoreListBillingTransactionsQuery, options?: RequestOptions): Promise<any> {
+    return this.send("GET", "/api/v1/billing/transactions", query as Record<string, unknown> | undefined, undefined, options, false);
+  }
+
+  /**
+   * Spend per service over a period
+   *
+   * `GET /billing/usage`
+   */
+  getBillingUsage(query?: CoreGetBillingUsageQuery, options?: RequestOptions): Promise<any> {
+    return this.send("GET", "/api/v1/billing/usage", query as Record<string, unknown> | undefined, undefined, options, false);
   }
 
   /**
@@ -498,6 +548,20 @@ export interface CloudListCustomImagesQuery {
   datacenter?: string;
 }
 
+/** Query parameters of `CloudService.uploadCustomImagePiece`. */
+export interface CloudUploadCustomImagePieceQuery {
+  /** The piece's first byte in the file. */
+  offset?: number;
+}
+
+/** Query parameters of `CloudService.listIpBlocks`. */
+export interface CloudListIpBlocksQuery {
+  /** Page to return (1-based). Without `page` and `per_page` the whole list is returned. */
+  page?: number;
+  /** Items per page (1-100). */
+  per_page?: number;
+}
+
 /** Query parameters of `CloudService.listLimits`. */
 export interface CloudListLimitsQuery {
   /** Only this datacenter. */
@@ -574,6 +638,12 @@ export interface CloudListPrimaryIpsQuery {
   per_page?: number;
   /** Only resources in this project. */
   project_id?: number;
+}
+
+/** Query parameters of `CloudService.uploadImagePieceByTicket`. */
+export interface CloudUploadImagePieceByTicketQuery {
+  /** The piece's first byte in the file. */
+  offset?: number;
 }
 
 /** Query parameters of `CloudService.listServers`. */
@@ -946,12 +1016,102 @@ export class CloudService extends Service {
   }
 
   /**
+   * Import a custom image
+   *
+   * `POST /images`
+   */
+  importImage(body: unknown, options?: RequestOptions): Promise<any> {
+    return this.send("POST", "/cloud/v1/images", undefined, body, options, false);
+  }
+
+  /**
    * List the account's snapshots and backups as catalog images
    *
    * `GET /images/custom`
    */
   listCustomImages(query?: CloudListCustomImagesQuery, options?: RequestOptions): Promise<any> {
     return this.send("GET", "/cloud/v1/images/custom", query as Record<string, unknown> | undefined, undefined, options, false);
+  }
+
+  /**
+   * Get a custom image
+   *
+   * `GET /images/{id}`
+   */
+  getCustomImage(id: number | string, options?: RequestOptions): Promise<any> {
+    return this.send("GET", "/cloud/v1/images/" + pathSegment(id), undefined, undefined, options, false);
+  }
+
+  /**
+   * Update a custom image
+   *
+   * `PATCH /images/{id}`
+   */
+  updateCustomImage(id: number | string, body: unknown, options?: RequestOptions): Promise<any> {
+    return this.send("PATCH", "/cloud/v1/images/" + pathSegment(id), undefined, body, options, false);
+  }
+
+  /**
+   * Delete a custom image
+   *
+   * `DELETE /images/{id}`
+   */
+  deleteCustomImage(id: number | string, options?: RequestOptions): Promise<any> {
+    return this.send("DELETE", "/cloud/v1/images/" + pathSegment(id), undefined, undefined, options, false);
+  }
+
+  /**
+   * Sign a link to copy a custom image to another region
+   *
+   * `POST /images/{id}/actions/export`
+   */
+  exportCustomImage(id: number | string, options?: RequestOptions): Promise<any> {
+    return this.send("POST", "/cloud/v1/images/" + pathSegment(id) + "/actions/export", undefined, undefined, options, false);
+  }
+
+  /**
+   * Send a custom image to another region's upload ticket
+   *
+   * `POST /images/{id}/actions/push`
+   */
+  pushCustomImage(id: number | string, body: unknown, options?: RequestOptions): Promise<any> {
+    return this.send("POST", "/cloud/v1/images/" + pathSegment(id) + "/actions/push", undefined, body, options, false);
+  }
+
+  /**
+   * Sign a ticket another region pushes a custom image's file to
+   *
+   * `POST /images/{id}/actions/upload-ticket`
+   */
+  createCustomImageUploadTicket(id: number | string, options?: RequestOptions): Promise<any> {
+    return this.send("POST", "/cloud/v1/images/" + pathSegment(id) + "/actions/upload-ticket", undefined, undefined, options, false);
+  }
+
+  /**
+   * Where a custom image's upload stands
+   *
+   * `GET /images/{id}/upload`
+   */
+  getCustomImageUpload(id: number | string, options?: RequestOptions): Promise<any> {
+    return this.send("GET", "/cloud/v1/images/" + pathSegment(id) + "/upload", undefined, undefined, options, false);
+  }
+
+  /**
+   * Send a piece of a custom image's file
+   *
+   * `PUT /images/{id}/upload`
+   */
+  uploadCustomImagePiece(id: number | string, body: unknown, query?: CloudUploadCustomImagePieceQuery, options?: RequestOptions): Promise<any> {
+    return this.send("PUT", "/cloud/v1/images/" + pathSegment(id) + "/upload", query as Record<string, unknown> | undefined, body, options, false);
+  }
+
+  /**
+   * List the account's own IPv4 blocks
+   *
+   * `GET /ip-blocks`
+   */
+  listIpBlocks(query?: CloudListIpBlocksQuery, options?: RequestOptions): Promise<any> {
+    return this.send("GET", "/cloud/v1/ip-blocks", query as Record<string, unknown> | undefined, undefined, options, false);
   }
 
   /**
@@ -1288,6 +1448,33 @@ export class CloudService extends Service {
   }
 
   /**
+   * Download a custom image by its export link
+   *
+   * `GET /public/image-exports/{token}`
+   */
+  downloadImageExport(token: string, options?: RequestOptions): Promise<any> {
+    return this.send("GET", "/cloud/v1/public/image-exports/" + pathSegment(token), undefined, undefined, options, false);
+  }
+
+  /**
+   * Where an upload stands, by its ticket
+   *
+   * `GET /public/image-uploads/{token}`
+   */
+  getImageUploadByTicket(token: string, options?: RequestOptions): Promise<any> {
+    return this.send("GET", "/cloud/v1/public/image-uploads/" + pathSegment(token), undefined, undefined, options, false);
+  }
+
+  /**
+   * Send a piece of a custom image's file, by its ticket
+   *
+   * `PUT /public/image-uploads/{token}`
+   */
+  uploadImagePieceByTicket(token: string, body: unknown, query?: CloudUploadImagePieceByTicketQuery, options?: RequestOptions): Promise<any> {
+    return this.send("PUT", "/cloud/v1/public/image-uploads/" + pathSegment(token), query as Record<string, unknown> | undefined, body, options, false);
+  }
+
+  /**
    * Public price list
    *
    * `GET /public/pricing`
@@ -1468,6 +1655,15 @@ export class CloudService extends Service {
   }
 
   /**
+   * Get the guest configuration of a server's own-block addresses
+   *
+   * `GET /servers/{id}/guest-ip-config`
+   */
+  getServerGuestIpConfig(id: number | string, options?: RequestOptions): Promise<any> {
+    return this.send("GET", "/cloud/v1/servers/" + pathSegment(id) + "/guest-ip-config", undefined, undefined, options, false);
+  }
+
+  /**
    * List a server's IPv4 changes
    *
    * `GET /servers/{id}/ip-changes`
@@ -1510,6 +1706,15 @@ export class CloudService extends Service {
    */
   getServerStorage(id: number | string, options?: RequestOptions): Promise<any> {
     return this.send("GET", "/cloud/v1/servers/" + pathSegment(id) + "/storage", undefined, undefined, options, false);
+  }
+
+  /**
+   * Get a server's traffic this period
+   *
+   * `GET /servers/{id}/traffic`
+   */
+  getServerTraffic(id: number | string, options?: RequestOptions): Promise<any> {
+    return this.send("GET", "/cloud/v1/servers/" + pathSegment(id) + "/traffic", undefined, undefined, options, false);
   }
 
   /**
@@ -1634,6 +1839,12 @@ export interface RegionalVPSListServerActionsQuery {
   limit?: number;
 }
 
+/** Query parameters of `RegionalVPSService.clearServerReverseDns`. */
+export interface RegionalVPSClearServerReverseDnsQuery {
+  /** One of the server's addresses (or {"ip"} in a JSON body). */
+  ip?: string;
+}
+
 /** Query parameters of `RegionalVPSService.getTraffic`. */
 export interface RegionalVPSGetTrafficQuery {
   from?: string;
@@ -1661,6 +1872,15 @@ export class RegionalVPSService extends Service {
    */
   getAction(id: number | string, options?: RequestOptions): Promise<any> {
     return this.send("GET", "/vps/v1/actions/" + pathSegment(id), undefined, undefined, options, false);
+  }
+
+  /**
+   * Every visible backup and snapshot of your servers, deleted servers' retained ones included
+   *
+   * `GET /backups`
+   */
+  listAccountBackups(options?: RequestOptions): Promise<any> {
+    return this.send("GET", "/vps/v1/backups", undefined, undefined, options, false);
   }
 
   /**
@@ -1721,6 +1941,15 @@ export class RegionalVPSService extends Service {
   }
 
   /**
+   * Rename the server: the name the panel shows, any language, up to 64 characters. "" or the hostname goes back to the hostname; the machine's hostname is never changed
+   *
+   * `PATCH /servers/{id}`
+   */
+  renameServer(id: number | string, body: unknown, options?: RequestOptions): Promise<any> {
+    return this.send("PATCH", "/vps/v1/servers/" + pathSegment(id), undefined, body, options, false);
+  }
+
+  /**
    * Delete the server and its disk. What it cost so far is settled by accounting
    *
    * `DELETE /servers/{id}`
@@ -1748,6 +1977,60 @@ export class RegionalVPSService extends Service {
   }
 
   /**
+   * The server's backups and snapshots, the add-on's state and prices
+   *
+   * `GET /servers/{id}/backups`
+   */
+  getServerBackups(id: number | string, options?: RequestOptions): Promise<any> {
+    return this.send("GET", "/vps/v1/servers/" + pathSegment(id) + "/backups", undefined, undefined, options, false);
+  }
+
+  /**
+   * Take a manual backup now. It uses one of the 7 slots shared with the nightly backups
+   *
+   * `POST /servers/{id}/backups`
+   */
+  createServerBackup(id: number | string, body?: unknown, options?: RequestOptions): Promise<any> {
+    return this.send("POST", "/vps/v1/servers/" + pathSegment(id) + "/backups", undefined, body, options, false);
+  }
+
+  /**
+   * Turn the backup add-on off: billing stops now and the backups are deleted after 48 hours. Snapshots stay
+   *
+   * `POST /servers/{id}/backups/disable`
+   */
+  disableServerBackups(id: number | string, options?: RequestOptions): Promise<any> {
+    return this.send("POST", "/vps/v1/servers/" + pathSegment(id) + "/backups/disable", undefined, undefined, options, false);
+  }
+
+  /**
+   * Turn the backup add-on on: a nightly backup, 7 slots, billed as a percent of the plan
+   *
+   * `POST /servers/{id}/backups/enable`
+   */
+  enableServerBackups(id: number | string, options?: RequestOptions): Promise<any> {
+    return this.send("POST", "/vps/v1/servers/" + pathSegment(id) + "/backups/enable", undefined, undefined, options, false);
+  }
+
+  /**
+   * Delete a backup or snapshot, also of a deleted server
+   *
+   * `DELETE /servers/{id}/backups/{backup}`
+   */
+  deleteServerBackup(id: number | string, backup: string, options?: RequestOptions): Promise<any> {
+    return this.send("DELETE", "/vps/v1/servers/" + pathSegment(id) + "/backups/" + pathSegment(backup), undefined, undefined, options, false);
+  }
+
+  /**
+   * Restore a backup or snapshot onto the server: its disks are replaced and it restarts; everything after the backup is lost
+   *
+   * `POST /servers/{id}/backups/{backup}/restore`
+   */
+  restoreServerBackup(id: number | string, backup: string, options?: RequestOptions): Promise<any> {
+    return this.send("POST", "/vps/v1/servers/" + pathSegment(id) + "/backups/" + pathSegment(backup) + "/restore", undefined, undefined, options, false);
+  }
+
+  /**
    * A one-time browser console URL (VNC). Open it at once: it expires in expires_in seconds and works once; never store it
    *
    * `POST /servers/{id}/console`
@@ -1766,7 +2049,7 @@ export class RegionalVPSService extends Service {
   }
 
   /**
-   * Set the root password. Without one it is generated and returned once in this answer
+   * Set the root password. Without one it is generated and returned once in this answer. An image of kind routeros or other has no reset (422 unsupported_image): a RouterOS password is set at order or reinstall only
    *
    * `POST /servers/{id}/reset-password`
    */
@@ -1781,6 +2064,42 @@ export class RegionalVPSService extends Service {
    */
   resizeServer(id: number | string, body: unknown, options?: RequestOptions): Promise<any> {
     return this.send("POST", "/vps/v1/servers/" + pathSegment(id) + "/resize", undefined, body, options, false);
+  }
+
+  /**
+   * The reverse DNS (PTR) of the server's own public addresses, read live from the DNS. available false: the server's datacenter or IP range has no reverse DNS (records is then empty)
+   *
+   * `GET /servers/{id}/reverse-dns`
+   */
+  getServerReverseDns(id: number | string, options?: RequestOptions): Promise<any> {
+    return this.send("GET", "/vps/v1/servers/" + pathSegment(id) + "/reverse-dns", undefined, undefined, options, false);
+  }
+
+  /**
+   * Set the PTR of one of the server's own addresses. The name must be a fully qualified hostname that already resolves (A/AAAA) to the address
+   *
+   * `PUT /servers/{id}/reverse-dns`
+   */
+  setServerReverseDns(id: number | string, body: unknown, options?: RequestOptions): Promise<any> {
+    return this.send("PUT", "/vps/v1/servers/" + pathSegment(id) + "/reverse-dns", undefined, body, options, false);
+  }
+
+  /**
+   * Remove the PTR of one of the server's own addresses
+   *
+   * `DELETE /servers/{id}/reverse-dns`
+   */
+  clearServerReverseDns(id: number | string, query?: RegionalVPSClearServerReverseDnsQuery, options?: RequestOptions): Promise<any> {
+    return this.send("DELETE", "/vps/v1/servers/" + pathSegment(id) + "/reverse-dns", query as Record<string, unknown> | undefined, undefined, options, false);
+  }
+
+  /**
+   * Take a snapshot, kept until deleted and billed per GB
+   *
+   * `POST /servers/{id}/snapshots`
+   */
+  createServerSnapshot(id: number | string, body?: unknown, options?: RequestOptions): Promise<any> {
+    return this.send("POST", "/vps/v1/servers/" + pathSegment(id) + "/snapshots", undefined, body, options, false);
   }
 
   /**
@@ -1812,6 +2131,12 @@ export interface HostingListAlertsQuery {
   limit?: number;
 }
 
+/** Query parameters of `HostingService.getBackups`. */
+export interface HostingGetBackupsQuery {
+  /** Read the server again instead of the last answer (kept 30 s). */
+  refresh?: string;
+}
+
 /** Query parameters of `HostingService.getCloudLinux`. */
 export interface HostingGetCloudLinuxQuery {
   /** Read the server again instead of answering from the snapshot (waits up to 30 s). */
@@ -1833,6 +2158,12 @@ export interface HostingGetRedisQuery {
 /** Query parameters of `HostingService.getRedisUsage`. */
 export interface HostingGetRedisUsageQuery {
   period?: string;
+}
+
+/** Query parameters of `HostingService.getResellerAccountBackups`. */
+export interface HostingGetResellerAccountBackupsQuery {
+  /** Read the server again instead of the last answer (kept 30 s). */
+  refresh?: string;
 }
 
 /** Query parameters of `HostingService.getResourceUsage`. */
@@ -1934,12 +2265,30 @@ export class HostingService extends Service {
   }
 
   /**
-   * change_plan {plan_id}, renew a lapsed term, or reset {password}: the account wiped back to a fresh one (same server, username, domain, plan and paid term; files, mail, databases and DNS zone deleted; no charge; never for a reseller). On a reseller change_plan (to another reseller plan) and renew also need hosting:reseller:manage
+   * change_plan {plan_id?, term?} (a higher plan, a longer term, or both; either omitted is the account's own; see GET /accounts/{id}/plan-change for what each costs), renew a lapsed term, or reset {password}: the account wiped back to a fresh one (same server, username, domain, plan and paid term; files, mail, databases and DNS zone deleted; no charge; never for a reseller). On a reseller change_plan (to another reseller plan) and renew also need hosting:reseller:manage
    *
    * `POST /accounts/{id}/actions/{op}`
    */
   accountOperation(id: number | string, op: string, body?: unknown, options?: RequestOptions): Promise<any> {
     return this.send("POST", "/hosting/v1/accounts/" + pathSegment(id) + "/actions/" + pathSegment(op), undefined, body, options, false);
+  }
+
+  /**
+   * The account's addon domains: what its plan includes, the extras bought and paid for, what it uses, and the quantities it can buy with their prices
+   *
+   * `GET /accounts/{id}/addon-domains`
+   */
+  getAddonDomains(id: number | string, options?: RequestOptions): Promise<any> {
+    return this.send("GET", "/hosting/v1/accounts/" + pathSegment(id) + "/addon-domains", undefined, undefined, options, false);
+  }
+
+  /**
+   * Set the number of extra addon domains. Raising it above what this term is paid for is charged for the rest of the term (the difference only) and renews with the account; lowering it is at once and refunds nothing. An active shared account only; the account keeps every domain it has whatever the number
+   *
+   * `PUT /accounts/{id}/addon-domains`
+   */
+  setAddonDomains(id: number | string, body: unknown, options?: RequestOptions): Promise<any> {
+    return this.send("PUT", "/hosting/v1/accounts/" + pathSegment(id) + "/addon-domains", undefined, body, options, false);
   }
 
   /**
@@ -1949,6 +2298,51 @@ export class HostingService extends Service {
    */
   listAlerts(id: number | string, query?: HostingListAlertsQuery, options?: RequestOptions): Promise<any> {
     return this.send("GET", "/hosting/v1/accounts/" + pathSegment(id) + "/alerts", query as Record<string, unknown> | undefined, undefined, options, false);
+  }
+
+  /**
+   * The account's backups: whether its server keeps them, the add-on, its price, the restore points and downloads
+   *
+   * `GET /accounts/{id}/backups`
+   */
+  getBackups(id: number | string, query?: HostingGetBackupsQuery, options?: RequestOptions): Promise<any> {
+    return this.send("GET", "/hosting/v1/accounts/" + pathSegment(id) + "/backups", query as Record<string, unknown> | undefined, undefined, options, false);
+  }
+
+  /**
+   * Take a backup now, kept as one of the account's own (the oldest of 3 rotates out)
+   *
+   * `POST /accounts/{id}/backups`
+   */
+  takeBackup(id: number | string, options?: RequestOptions): Promise<any> {
+    return this.send("POST", "/hosting/v1/accounts/" + pathSegment(id) + "/backups", undefined, undefined, options, false);
+  }
+
+  /**
+   * Turn the backup add-on on or off. On is charged for the rest of the term (nothing when this term is already paid for it) and renews with the account; off refunds nothing and hides the restore points at once
+   *
+   * `PUT /accounts/{id}/backups`
+   */
+  setBackups(id: number | string, body: unknown, options?: RequestOptions): Promise<any> {
+    return this.send("PUT", "/hosting/v1/accounts/" + pathSegment(id) + "/backups", undefined, body, options, false);
+  }
+
+  /**
+   * Build a downloadable archive (a cPanel backup) of a restore point in the account's home; once the action succeeds it is in downloads (its result names the file), fetched with the File Manager login link, and deleted after 48 hours
+   *
+   * `POST /accounts/{id}/backups/{point}/download`
+   */
+  downloadBackup(id: number | string, point: string, options?: RequestOptions): Promise<any> {
+    return this.send("POST", "/hosting/v1/accounts/" + pathSegment(id) + "/backups/" + pathSegment(point) + "/download", undefined, undefined, options, false);
+  }
+
+  /**
+   * Restore a restore point over the account: everything (full), only the files and mail (files) or only the databases. The current data is overwritten; the plan and main domain stay as they are
+   *
+   * `POST /accounts/{id}/backups/{point}/restore`
+   */
+  restoreBackup(id: number | string, point: string, body: unknown, options?: RequestOptions): Promise<any> {
+    return this.send("POST", "/hosting/v1/accounts/" + pathSegment(id) + "/backups/" + pathSegment(point) + "/restore", undefined, body, options, false);
   }
 
   /**
@@ -2114,6 +2508,42 @@ export class HostingService extends Service {
   }
 
   /**
+   * IPs the server blocked for the account's sites, why, and its allowlist
+   *
+   * `GET /accounts/{id}/firewall`
+   */
+  getFirewall(id: number | string, options?: RequestOptions): Promise<any> {
+    return this.send("GET", "/hosting/v1/accounts/" + pathSegment(id) + "/firewall", undefined, undefined, options, false);
+  }
+
+  /**
+   * Allow an IP: never blocked for the account's sites
+   *
+   * `POST /accounts/{id}/firewall/allowed`
+   */
+  allowIp(id: number | string, body: unknown, options?: RequestOptions): Promise<any> {
+    return this.send("POST", "/hosting/v1/accounts/" + pathSegment(id) + "/firewall/allowed", undefined, body, options, false);
+  }
+
+  /**
+   * Take an IP off the account's allowlist
+   *
+   * `DELETE /accounts/{id}/firewall/allowed/{ip}`
+   */
+  disallowIp(id: number | string, ip: string, options?: RequestOptions): Promise<any> {
+    return this.send("DELETE", "/hosting/v1/accounts/" + pathSegment(id) + "/firewall/allowed/" + pathSegment(ip), undefined, undefined, options, false);
+  }
+
+  /**
+   * Lift a block of an IP raised for the account's sites
+   *
+   * `POST /accounts/{id}/firewall/unblock`
+   */
+  unblockIp(id: number | string, body: unknown, options?: RequestOptions): Promise<any> {
+    return this.send("POST", "/hosting/v1/accounts/" + pathSegment(id) + "/firewall/unblock", undefined, body, options, false);
+  }
+
+  /**
    * A one-time login link into the control panel
    *
    * `POST /accounts/{id}/login`
@@ -2174,6 +2604,15 @@ export class HostingService extends Service {
    */
   setPhpVersion(id: number | string, body: unknown, options?: RequestOptions): Promise<any> {
     return this.send("PUT", "/hosting/v1/accounts/" + pathSegment(id) + "/php/version", undefined, body, options, false);
+  }
+
+  /**
+   * What the account can move to: every plan and billing term, whether it is allowed and what it costs now (the same as what change_plan charges). Not wrapped in data
+   *
+   * `GET /accounts/{id}/plan-change`
+   */
+  getPlanChange(id: number | string, options?: RequestOptions): Promise<any> {
+    return this.send("GET", "/hosting/v1/accounts/" + pathSegment(id) + "/plan-change", undefined, undefined, options, false);
   }
 
   /**
@@ -2258,6 +2697,42 @@ export class HostingService extends Service {
   }
 
   /**
+   * One of the reseller's customer accounts' backups, in the shape of an account's: its restore points (only those taken while the reseller owned it), manual backups, the running action and downloads. price and due_now are null (the add-on is the reseller account's). Also needs hosting:view
+   *
+   * `GET /accounts/{id}/reseller/accounts/{username}/backups`
+   */
+  getResellerAccountBackups(id: number | string, username: string, query?: HostingGetResellerAccountBackupsQuery, options?: RequestOptions): Promise<any> {
+    return this.send("GET", "/hosting/v1/accounts/" + pathSegment(id) + "/reseller/accounts/" + pathSegment(username) + "/backups", query as Record<string, unknown> | undefined, undefined, options, false);
+  }
+
+  /**
+   * Take a backup of one of the reseller's customer accounts now, kept as one of its own (the oldest of 3 rotates out). Also needs hosting:view and hosting:manage
+   *
+   * `POST /accounts/{id}/reseller/accounts/{username}/backups`
+   */
+  resellerTakeAccountBackup(id: number | string, username: string, options?: RequestOptions): Promise<any> {
+    return this.send("POST", "/hosting/v1/accounts/" + pathSegment(id) + "/reseller/accounts/" + pathSegment(username) + "/backups", undefined, undefined, options, false);
+  }
+
+  /**
+   * Build a downloadable archive of a restore point in the customer account's home; fetch it with the customer account's File Manager login (POST .../login), deleted after 48 hours. Also needs hosting:view and hosting:manage
+   *
+   * `POST /accounts/{id}/reseller/accounts/{username}/backups/{point}/download`
+   */
+  resellerDownloadAccountBackup(id: number | string, username: string, point: string, options?: RequestOptions): Promise<any> {
+    return this.send("POST", "/hosting/v1/accounts/" + pathSegment(id) + "/reseller/accounts/" + pathSegment(username) + "/backups/" + pathSegment(point) + "/download", undefined, undefined, options, false);
+  }
+
+  /**
+   * Restore one of the reseller's customer accounts from a restore point: everything (full), only the files and mail (files) or only the databases; its package and main domain stay. Also needs hosting:view and hosting:manage
+   *
+   * `POST /accounts/{id}/reseller/accounts/{username}/backups/{point}/restore`
+   */
+  resellerRestoreAccountBackup(id: number | string, username: string, point: string, body: unknown, options?: RequestOptions): Promise<any> {
+    return this.send("POST", "/hosting/v1/accounts/" + pathSegment(id) + "/reseller/accounts/" + pathSegment(username) + "/backups/" + pathSegment(point) + "/restore", undefined, body, options, false);
+  }
+
+  /**
    * Change the main domain of one of the reseller's customer accounts, at once. Its first change is free, each later one is charged to the reseller's account. Also needs hosting:view
    *
    * `POST /accounts/{id}/reseller/accounts/{username}/domain`
@@ -2330,6 +2805,24 @@ export class HostingService extends Service {
   }
 
   /**
+   * The reseller's customer accounts deleted from its server whose backups are still held (30 days after their last backup): they can be created again. Also needs hosting:view
+   *
+   * `GET /accounts/{id}/reseller/retained`
+   */
+  listResellerRetained(id: number | string, options?: RequestOptions): Promise<any> {
+    return this.send("GET", "/hosting/v1/accounts/" + pathSegment(id) + "/reseller/retained", undefined, undefined, options, false);
+  }
+
+  /**
+   * Create a deleted customer account again from its latest backup, under its old username and domain, owned by the reseller. No charge; it counts against the reseller's account limit. Also needs hosting:view and hosting:manage
+   *
+   * `POST /accounts/{id}/reseller/retained/{username}/restore`
+   */
+  resellerRestoreRetained(id: number | string, username: string, options?: RequestOptions): Promise<any> {
+    return this.send("POST", "/hosting/v1/accounts/" + pathSegment(id) + "/reseller/retained/" + pathSegment(username) + "/restore", undefined, undefined, options, false);
+  }
+
+  /**
    * A reseller's accounts, disk and bandwidth against its plan's totals, and whether it may oversell. Also needs hosting:view
    *
    * `GET /accounts/{id}/reseller/usage`
@@ -2345,6 +2838,24 @@ export class HostingService extends Service {
    */
   getResourceUsage(id: number | string, query?: HostingGetResourceUsageQuery, options?: RequestOptions): Promise<any> {
     return this.send("GET", "/hosting/v1/accounts/" + pathSegment(id) + "/resource-usage", query as Record<string, unknown> | undefined, undefined, options, false);
+  }
+
+  /**
+   * Node.js and Python apps: which the account may run and the versions the server offers
+   *
+   * `GET /accounts/{id}/runtimes`
+   */
+  getAppRuntimes(id: number | string, options?: RequestOptions): Promise<any> {
+    return this.send("GET", "/hosting/v1/accounts/" + pathSegment(id) + "/runtimes", undefined, undefined, options, false);
+  }
+
+  /**
+   * Switch Node.js or Python apps on or off for the account; answers every runtime. On cages the account first when it is not
+   *
+   * `PUT /accounts/{id}/runtimes/{runtime}`
+   */
+  setAppRuntime(id: number | string, runtime: string, body: unknown, options?: RequestOptions): Promise<any> {
+    return this.send("PUT", "/hosting/v1/accounts/" + pathSegment(id) + "/runtimes/" + pathSegment(runtime), undefined, body, options, false);
   }
 
   /**
@@ -2454,6 +2965,27 @@ export class HostingService extends Service {
   listPlans(query?: HostingListPlansQuery, options?: RequestOptions): Promise<any> {
     return this.send("GET", "/hosting/v1/plans", query as Record<string, unknown> | undefined, undefined, options, false);
   }
+
+  /**
+   * Your terminated accounts whose backup is still held (about 30 days after the termination): they can be claimed back
+   *
+   * `GET /retained`
+   */
+  listRetained(options?: RequestOptions): Promise<any> {
+    return this.send("GET", "/hosting/v1/retained", undefined, undefined, options, false);
+  }
+
+  /**
+   * Claim a terminated account back: an order of a new term (the order's price, the restore itself is free) on the same server, created from its latest backup under its old domain. Answered like an order: follow the action. Its domain or username held again fails it and releases the payment hold
+   *
+   * `POST /retained/{id}/claim`
+   *
+   * Sent with an Idempotency-Key (generated when `options.idempotencyKey` is not
+   * given), so it is retried safely after a network error or a 5xx.
+   */
+  claimRetained(id: number | string, body: unknown, options?: RequestOptions): Promise<any> {
+    return this.send("POST", "/hosting/v1/retained/" + pathSegment(id) + "/claim", undefined, body, options, true);
+  }
 }
 
 /** Query parameters of `BaremetalService.listPlans`. */
@@ -2562,6 +3094,24 @@ export class BaremetalService extends Service {
    */
   getPlanOptions(catalog: string, plan: string, query?: BaremetalGetPlanOptionsQuery, options?: RequestOptions): Promise<any> {
     return this.send("GET", "/baremetal/v1/plans/" + pathSegment(catalog) + "/" + pathSegment(plan) + "/options", query as Record<string, unknown> | undefined, undefined, options, false);
+  }
+
+  /**
+   * Your servers an additional IP (bought in the IP product) can go to, with each datacenter's registry, and why not
+   *
+   * `GET /provider-ips/servers`
+   */
+  listProviderIpServers(options?: RequestOptions): Promise<any> {
+    return this.send("GET", "/baremetal/v1/provider-ips/servers", undefined, undefined, options, false);
+  }
+
+  /**
+   * The public price list: every priced server model with its starting price, cheapest first
+   *
+   * `GET /public/plans`
+   */
+  listPublicPlans(options?: RequestOptions): Promise<any> {
+    return this.send("GET", "/baremetal/v1/public/plans", undefined, undefined, options, false);
   }
 
   /**
@@ -2830,6 +3380,24 @@ export class SMSService extends Service {
   protected readonly prefix = "/sms/v1";
 
   /**
+   * The activation request and whether one is needed
+   *
+   * `GET /application`
+   */
+  getApplication(options?: RequestOptions): Promise<any> {
+    return this.send("GET", "/sms/v1/application", undefined, undefined, options, false);
+  }
+
+  /**
+   * Submit the activation request (reviewed before the account can send)
+   *
+   * `POST /application`
+   */
+  createApplication(body: unknown, options?: RequestOptions): Promise<any> {
+    return this.send("POST", "/sms/v1/application", undefined, body, options, false);
+  }
+
+  /**
    * List batches
    *
    * `GET /batches`
@@ -2911,7 +3479,7 @@ export class SMSService extends Service {
   }
 
   /**
-   * Send a message to one or more recipients (or schedule it)
+   * Send an approved template to up to 100 recipients (only for accounts staff opened for direct sending; otherwise 403 direct_send_disabled - use /verify/lookup)
    *
    * `POST /messages`
    */
@@ -2983,6 +3551,15 @@ export class SMSService extends Service {
   }
 
   /**
+   * Arianet's ready templates
+   *
+   * `GET /templates/ready`
+   */
+  listReadyTemplates(options?: RequestOptions): Promise<any> {
+    return this.send("GET", "/sms/v1/templates/ready", undefined, undefined, options, false);
+  }
+
+  /**
    * Show a template
    *
    * `GET /templates/{template}`
@@ -3007,6 +3584,15 @@ export class SMSService extends Service {
    */
   deleteTemplate(template: string, options?: RequestOptions): Promise<any> {
     return this.send("DELETE", "/sms/v1/templates/" + pathSegment(template), undefined, undefined, options, false);
+  }
+
+  /**
+   * Send an approved template to one recipient (verification codes, notices)
+   *
+   * `POST /verify/lookup`
+   */
+  createVerifyLookup(body: unknown, options?: RequestOptions): Promise<any> {
+    return this.send("POST", "/sms/v1/verify/lookup", undefined, body, options, false);
   }
 
   /**
